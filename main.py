@@ -181,18 +181,61 @@ def index(
     starting_height: str = "",
     launch_angle: str = ""
 ) -> Page:
-    """Displays the home page."""
+    """Displays the main landing page."""
 
     return Page(state, [
-        Text("ROCKET TRAJECTORY ESTIMATOR"),
-        Text("Welcome! Explore the science of rocket motion."),
-        Text("Enter your rocket's starting information to "
-             "calculate its trajectory."),
-        Button("Start Calculator", "input_page"),
-        Button("View History", "history_page"),
-        Button("About This Website", "about_page")
-    ])
+        Header("ROCKET TRAJECTORY ESTIMATOR"),
 
+        Text("Explore the science of rocket motion and projectile physics."),
+
+        Text(""),
+        Header("Welcome!", 2),
+
+        Text(
+            "This educational calculator allows you to explore "
+            "how velocity, starting height, and launch angle "
+            "affect the path of a rocket."
+        ),
+
+        Text(""),
+
+        Header("What Can You Calculate?", 3),
+
+        Text("• Maximum Height - How high the rocket travels"),
+        Text("• Flight Time - How long the rocket stays in the air"),
+        Text("• Horizontal Distance - How far the rocket travels"),
+
+        Text(""),
+
+        Header("How to Get Started", 3),
+
+        Text(
+            "Select Start Calculator to enter your rocket's "
+            "initial velocity, starting height, and launch angle. "
+            "Your results and trajectory graph will appear "
+            "after the calculation."
+        ),
+
+        Text(""),
+
+        Button("Start Calculator", "input_page"),
+
+        Text(""),
+
+        Button("View Calculation History", "history_page"),
+
+        Text(""),
+
+        Button("About This Website", "about_page"),
+
+        Text(""),
+
+        Text(
+            "This simulator assumes constant gravity and no air resistance. "
+            "It is intended for educational purposes only, "
+            "not for real rocket launches."
+        )
+    ])
 
 @route
 def input_page(state: State) -> Page:
@@ -317,39 +360,69 @@ def results_page(state: State) -> Page:
 
     result = state.saved_trajectories[-1]
 
-    # Draw the graph before displaying the page.
+    # Draw the rocket trajectory graph.
     draw_graph(result)
 
     return Page(state, [
-        Text("ROCKET TRAJECTORY RESULTS"),
+        Header("ROCKET TRAJECTORY RESULTS"),
         Text(state.message),
 
-        Text("Initial Velocity: "
-             + format_sig_figs(result.velocity) + " m/s"),
+        Div(
+            Header("Rocket Flight Summary", 3),
 
-        Text("Starting Height: "
-             + format_sig_figs(result.starting_height) + " m"),
+            Div(
+                Text("Initial Velocity:"),
+                Text(format_sig_figs(result.velocity) + " m/s"),
+                style_margin="10px"
+            ),
 
-        Text("Launch Angle: "
-             + format_sig_figs(result.launch_angle) + " degrees"),
+            Div(
+                Text("Starting Height:"),
+                Text(format_sig_figs(result.starting_height) + " m"),
+                style_margin="10px"
+            ),
 
-        Text("Maximum Height: "
-             + format_sig_figs(result.maximum_height) + " m"),
+            Div(
+                Text("Launch Angle:"),
+                Text(format_sig_figs(result.launch_angle) + " degrees"),
+                style_margin="10px"
+            ),
 
-        Text("Flight Time: "
-             + format_sig_figs(result.flight_time) + " seconds"),
+            Div(
+                Text("Maximum Height:"),
+                Text(format_sig_figs(result.maximum_height) + " m"),
+                style_margin="10px"
+            ),
 
-        Text("Horizontal Distance: "
-             + format_sig_figs(result.horizontal_distance) + " m"),
+            Div(
+                Text("Flight Time:"),
+                Text(format_sig_figs(result.flight_time) + " seconds"),
+                style_margin="10px"
+            ),
 
-        Text("ROCKET TRAJECTORY GRAPH"),
+            Div(
+                Text("Horizontal Distance:"),
+                Text(format_sig_figs(result.horizontal_distance) + " m"),
+                style_margin="10px"
+            ),
 
+            style_border="2px solid #4141a0",
+            style_border_radius="12px",
+            style_padding="20px",
+            style_margin="15px",
+            style_background_color="#f3f4fa"
+        ),
+
+        Header("ROCKET TRAJECTORY GRAPH"),
         MatPlotLibPlot(),
 
         Button("Calculate Another Rocket", "input_page"),
         Button("View History", "history_page"),
         Button("Return Home", "index")
     ])
+
+
+
 
 
 
@@ -383,40 +456,40 @@ def history_page(state: State) -> Page:
                 Div(
                     Header("Calculation " + str(number + 1), 3),
 
-                    Text(
-                        "Initial Velocity: "
-                        + format_sig_figs(trajectory.velocity)
-                        + " m/s"
+                    Div(
+                        Text("Initial Velocity:"),
+                        Text(format_sig_figs(trajectory.velocity) + " m/s"),
+                        style_margin="10px"
                     ),
 
-                    Text(
-                        "Starting Height: "
-                        + format_sig_figs(trajectory.starting_height)
-                        + " m"
+                    Div(
+                        Text("Starting Height:"),
+                        Text(format_sig_figs(trajectory.starting_height) + " m"),
+                        style_margin="10px"
                     ),
 
-                    Text(
-                        "Launch Angle: "
-                        + format_sig_figs(trajectory.launch_angle)
-                        + " degrees"
+                    Div(
+                        Text("Launch Angle:"),
+                        Text(format_sig_figs(trajectory.launch_angle) + " degrees"),
+                        style_margin="10px"
                     ),
 
-                    Text(
-                        "Maximum Height: "
-                        + format_sig_figs(trajectory.maximum_height)
-                        + " m"
+                    Div(
+                        Text("Maximum Height:"),
+                        Text(format_sig_figs(trajectory.maximum_height) + " m"),
+                        style_margin="10px"
                     ),
 
-                    Text(
-                        "Flight Time: "
-                        + format_sig_figs(trajectory.flight_time)
-                        + " seconds"
+                    Div(
+                        Text("Flight Time:"),
+                        Text(format_sig_figs(trajectory.flight_time) + " seconds"),
+                        style_margin="10px"
                     ),
 
-                    Text(
-                        "Horizontal Distance: "
-                        + format_sig_figs(trajectory.horizontal_distance)
-                        + " m"
+                    Div(
+                        Text("Horizontal Distance:"),
+                        Text(format_sig_figs(trajectory.horizontal_distance) + " m"),
+                        style_margin="10px"
                     ),
 
                     style_border="2px solid #4141a0",
@@ -426,6 +499,8 @@ def history_page(state: State) -> Page:
                     style_background_color="#f3f4fa"
                 )
             )
+
+                    
 
     history.append(
         Button("Calculate Another Rocket", "input_page")
@@ -451,28 +526,72 @@ def clear_history(state: State) -> Page:
 
 @route
 def about_page(state: State) -> Page:
-    """Explains the purpose of the website."""
+    """Explains the purpose and scientific assumptions of the website."""
 
     return Page(state, [
-        Text("ABOUT THE ROCKET TRAJECTORY ESTIMATOR"),
+        Header("ABOUT THE ROCKET TRAJECTORY ESTIMATOR"),
 
-        Text("This website is an educational projectile motion "
-             "calculator."),
+        Text("Learn about the purpose and science behind this calculator."),
 
-        Text("Users enter an initial velocity, starting height, "
-             "and launch angle."),
+        Div(
+            Header("Website Purpose", 3),
+            Text(
+                "This website is an educational projectile motion "
+                "calculator designed to help users explore rocket motion."
+            ),
+            style_border="2px solid #4141a0",
+            style_border_radius="12px",
+            style_padding="18px",
+            style_margin="15px",
+            style_background_color="#f3f4fa"
+        ),
 
-        Text("The program uses physics equations to calculate "
-             "maximum height, flight time, and horizontal distance."),
+        Div(
+            Header("How It Works", 3),
+            Text(
+                "Users enter an initial velocity, starting height, "
+                "and launch angle. The program uses physics equations "
+                "to calculate maximum height, flight time, "
+                "and horizontal distance."
+            ),
+            style_border="2px solid #4141a0",
+            style_border_radius="12px",
+            style_padding="18px",
+            style_margin="15px",
+            style_background_color="#f3f4fa"
+        ),
 
-        Text("It assumes constant gravity and no air resistance."),
+        Div(
+            Header("Physics Assumptions", 3),
+            Text(
+                "The calculator assumes constant gravity "
+                "and no air resistance."
+            ),
+            style_border="2px solid #4141a0",
+            style_border_radius="12px",
+            style_padding="18px",
+            style_margin="15px",
+            style_background_color="#f3f4fa"
+        ),
 
-        Text("This website is designed for educational and "
-             "entertainment purposes, not real rocket launches."),
+        Div(
+            Header("Important Note", 3),
+            Text(
+                "This website is designed for educational "
+                "and entertainment purposes only. "
+                "It is not intended for real rocket launches."
+            ),
+            style_border="2px solid #4141a0",
+            style_border_radius="12px",
+            style_padding="18px",
+            style_margin="15px",
+            style_background_color="#f3f4fa"
+        ),
 
         Button("Start Calculator", "input_page"),
         Button("Return Home", "index")
     ])
+
 
 
 # Test the calculation function.
