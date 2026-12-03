@@ -79,7 +79,10 @@ def calculate_values(
         horizontal_distance
     )
 
-
+# This function is difficult to unit test because it creates
+# and displays a visual graph instead of returning a value.
+# The graph can be checked visually by running the website
+# and testing different rocket trajectories.
 def draw_graph(trajectory: Trajectory) -> None:
     """Creates a professional graph of the rocket's trajectory."""
 
@@ -275,6 +278,35 @@ def input_page(state: State) -> Page:
 
 
 
+def validate_inputs(
+    velocity: str,
+    starting_height: str,
+    launch_angle: str
+) -> tuple[float, float, float]:
+    """Converts the inputs to numbers and raises an error if they are invalid."""
+
+    try:
+        velocity_number = float(velocity)
+        height_number = float(starting_height)
+        angle_number = float(launch_angle)
+    except ValueError:
+        raise ValueError("Please fill in all three boxes with numbers.")
+
+    if velocity_number <= 0:
+        raise ValueError("Velocity must be greater than zero.")
+
+    if height_number < 0:
+        raise ValueError("Starting height cannot be negative.")
+
+    if angle_number < 0 or angle_number > 90:
+        raise ValueError("Angle must be between 0 and 90 degrees.")
+
+    if angle_number == 0 and height_number == 0:
+        raise ValueError("Use a positive launch angle or starting height.")
+
+    return velocity_number, height_number, angle_number
+
+
 @route
 def calculate_trajectory(
     state: State,
@@ -282,16 +314,17 @@ def calculate_trajectory(
     starting_height: str,
     launch_angle: str
 ) -> Page:
-    """Checks the inputs and calculates the rocket's trajectory."""
+    """Validates inputs, calculates the trajectory, and saves the result."""
 
-    # Convert the user's inputs into numbers.
+    # Validate and convert the user's inputs.
     try:
-        velocity_number = float(velocity)
-        height_number = float(starting_height)
-        angle_number = float(launch_angle)
-
-    except ValueError:
-        state.message = "Please fill in all three boxes with numbers."
+        velocity_number, height_number, angle_number = validate_inputs(
+            velocity,
+            starting_height,
+            launch_angle
+        )
+    except ValueError as error:
+        state.message = str(error)
         return Page(state, [
             Text(state.message),
             Button("Try Again", "input_page"),
@@ -302,35 +335,6 @@ def calculate_trajectory(
     state.velocity = velocity
     state.starting_height = starting_height
     state.launch_angle = launch_angle
-
-    # Check that the inputs are valid.
-    if velocity_number <= 0:
-        state.message = "Velocity must be greater than zero."
-        return Page(state, [
-            Text(state.message),
-            Button("Try Again", "input_page")
-        ])
-
-    if height_number < 0:
-        state.message = "Starting height cannot be negative."
-        return Page(state, [
-            Text(state.message),
-            Button("Try Again", "input_page")
-        ])
-
-    if angle_number < 0 or angle_number > 90:
-        state.message = "Angle must be between 0 and 90 degrees."
-        return Page(state, [
-            Text(state.message),
-            Button("Try Again", "input_page")
-        ])
-
-    if angle_number == 0 and height_number == 0:
-        state.message = "Use a positive launch angle or starting height."
-        return Page(state, [
-            Text(state.message),
-            Button("Try Again", "input_page")
-        ])
 
     # Calculate the rocket's trajectory.
     result = calculate_values(
@@ -595,7 +599,7 @@ def about_page(state: State) -> Page:
 
 
 # Test the calculation function.
-def test_calculate_values():
+def test_calculate_values() -> None:
     """Checks the accuracy of the projectile calculations."""
 
     result = calculate_values(30.0, 0.0, 45.0)
@@ -603,12 +607,231 @@ def test_calculate_values():
     assert abs(result.maximum_height - 22.94) < 0.05
     assert abs(result.flight_time - 4.32) < 0.05
     assert abs(result.horizontal_distance - 91.74) < 0.1
+    
+
+# Test the calculation route with valid inputs.
+def test_calculate_trajectory_valid() -> None:
+    """Checks that valid inputs create and save a trajectory."""
+
+    state = State()
+
+    calculate_trajectory(state, "30.0", "0.0", "45.0")
+
+    assert len(state.saved_trajectories) == 1
+    assert state.saved_trajectories[0].velocity == 30.0
+    assert state.saved_trajectories[0].launch_angle == 45.0
+    assert state.message == "Your rocket calculation was successful!"
 
 
-# Run the test.
+# Test the calculation route with invalid inputs.
+def test_calculate_trajectory_invalid() -> None:
+    """Checks that invalid text inputs do not save a trajectory."""
+
+    state = State()
+
+    calculate_trajectory(state, "abc", "0.0", "45.0")
+
+    assert len(state.saved_trajectories) == 0
+    assert state.message == "Please fill in all three boxes with numbers."
+
+
+# Test the calculation route with a negative velocity.
+def test_calculate_trajectory_negative_velocity() -> None:
+    """Checks that negative velocity is rejected."""
+
+    state = State()
+
+    calculate_trajectory(state, "-5.0", "0.0", "45.0")
+
+    assert len(state.saved_trajectories) == 0
+    assert state.message == "Velocity must be greater than zero."
+
+
+# Test the calculation route with a negative starting height.
+def test_calculate_trajectory_negative_height() -> None:
+    """Checks that a negative starting height is rejected."""
+
+    state = State()
+
+    calculate_trajectory(state, "30.0", "-2.0", "45.0")
+
+    assert len(state.saved_trajectories) == 0
+    assert state.message == "Starting height cannot be negative."
+
+
+# Test the calculation route with an angle above 90 degrees.
+def test_calculate_trajectory_angle_too_high() -> None:
+    """Checks that launch angles above 90 degrees are rejected."""
+
+    state = State()
+
+    calculate_trajectory(state, "30.0", "0.0", "100.0")
+
+    assert len(state.saved_trajectories) == 0
+    assert state.message == "Angle must be between 0 and 90 degrees."
+
+
+# Test the calculation route with an angle below 0 degrees.
+def test_calculate_trajectory_angle_too_low() -> None:
+    """Checks that negative launch angles are rejected."""
+
+    state = State()
+
+    calculate_trajectory(state, "30.0", "0.0", "-10.0")
+
+    assert len(state.saved_trajectories) == 0
+    assert state.message == "Angle must be between 0 and 90 degrees."
+
+
+# Test the calculation route with empty inputs.
+def test_calculate_trajectory_empty_inputs() -> None:
+    """Checks that empty input boxes are rejected."""
+
+    state = State()
+
+    calculate_trajectory(state, "", "", "")
+
+    assert len(state.saved_trajectories) == 0
+    assert state.message == "Please fill in all three boxes with numbers."
+
+
+# Test the calculation route with zero velocity.
+def test_calculate_trajectory_zero_velocity() -> None:
+    """Checks that zero velocity is rejected."""
+
+    state = State()
+
+    calculate_trajectory(state, "0.0", "0.0", "45.0")
+
+    assert len(state.saved_trajectories) == 0
+    assert state.message == "Velocity must be greater than zero."
+
+
+# Test the results page when no calculation exists.
+def test_results_page_empty() -> None:
+    """Checks that the results page handles an empty history."""
+
+    state = State()
+
+    results_page(state)
+
+    assert len(state.saved_trajectories) == 0
+
+
+# Test the results page with a saved calculation.
+def test_results_page_with_result() -> None:
+    """Checks that the results page displays a saved trajectory."""
+
+    state = State()
+
+    result = calculate_values(30.0, 0.0, 45.0)
+    state.saved_trajectories.append(result)
+
+    results_page(state)
+
+    assert len(state.saved_trajectories) == 1
+    assert state.saved_trajectories[0].velocity == 30.0
+
+
+# Test the history page when no calculations are saved.
+def test_history_page_empty() -> None:
+    """Checks that the history page works with no saved results."""
+
+    state = State()
+
+    history_page(state)
+
+    assert len(state.saved_trajectories) == 0
+
+
+# Test the history page with saved calculations.
+def test_history_page_with_results() -> None:
+    """Checks that multiple calculations can be displayed in history."""
+
+    state = State()
+
+    first = calculate_values(30.0, 0.0, 45.0)
+    second = calculate_values(20.0, 2.0, 30.0)
+
+    state.saved_trajectories.append(first)
+    state.saved_trajectories.append(second)
+
+    history_page(state)
+
+    assert len(state.saved_trajectories) == 2
+    assert state.saved_trajectories[0].velocity == 30.0
+    assert state.saved_trajectories[1].velocity == 20.0
+
+
+# Test the clear history route.
+def test_clear_history() -> None:
+    """Checks that the clear history route removes saved calculations."""
+
+    state = State()
+
+    state.saved_trajectories.append(
+        calculate_values(30.0, 0.0, 45.0)
+    )
+
+    clear_history(state)
+
+    assert len(state.saved_trajectories) == 0
+    assert state.message == "Your calculation history has been cleared."
+
+
+# Test the input page.
+def test_input_page() -> None:
+    """Checks that the input page can be created."""
+
+    state = State()
+
+    input_page(state)
+
+    assert state.velocity == ""
+    assert state.starting_height == ""
+    assert state.launch_angle == ""
+
+
+# Test the about page.
+def test_about_page() -> None:
+    """Checks that the about page can be created."""
+
+    state = State()
+
+    about_page(state)
+
+    assert len(state.saved_trajectories) == 0
+
+
+# Test the home page.
+def test_index() -> None:
+    """Checks that the home page can be created."""
+
+    state = State()
+
+    index(state)
+
+    assert len(state.saved_trajectories) == 0
+
+
+# Run all tests.
 test_calculate_values()
-
-
+test_calculate_trajectory_valid()
+test_calculate_trajectory_invalid()
+test_calculate_trajectory_negative_velocity()
+test_calculate_trajectory_negative_height()
+test_calculate_trajectory_angle_too_high()
+test_calculate_trajectory_angle_too_low()
+test_calculate_trajectory_empty_inputs()
+test_calculate_trajectory_zero_velocity()
+test_results_page_empty()
+test_results_page_with_result()
+test_history_page_empty()
+test_history_page_with_results()
+test_clear_history()
+test_input_page()
+test_about_page()
+test_index()
 
 # Start the website.
 
